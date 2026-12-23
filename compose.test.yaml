@@ -25,6 +25,7 @@ services:
       ONEC_API_KEY: ${TEST_ONEC_KEY:?missing test secret}
       CSRF_SECRET: ${TEST_CSRF:?missing test secret}
     volumes:
+      - ./fonts:/usr/local/share/fonts/outgoing-letter-checker:ro
       - ${DATA_DIR}:/sources:ro
       - ./app:/app/app:ro
       - ./tests:/app/tests:ro

@@ -64,25 +64,62 @@ def ocr(pix: pdf.Pixmap, timeout: int) -> list[tuple]:
 
 
 @lru_cache(maxsize=16)
-def has_font(name: str, style: str = "Regular") -> bool:
-    """Сверяет фактически выбранное семейство и начертание fontconfig."""
+def font_face(name: str, style: str) -> str | None:
+    """Ищет реальное начертание. Для Calibri допускается совместимый Carlito."""
     try:
         result = subprocess.check_output(
-            ["fc-match", "-f", "%{family}|%{style}", name + ":style=" + style], timeout=4
+            ["fc-match", "-f", "%{family}|%{style}|%{postscriptname}", name + ":style=" + style],
+            timeout=4,
         ).decode()
-        family, variant = result.split("|")
-        return name in family.split(",") and style in variant.split(",")
+        family, variant, face = result.split("|")
+        families = family.split(",")
+        matches = name in families or (name == "Calibri" and "Carlito" in families)
+        if matches and style in variant.split(",") and face:
+            return face
     except (OSError, ValueError, subprocess.SubprocessError):
-        return False
+        return None
+    return None
 
 
-def font_report() -> dict:
-    """Отмечает подмены требуемых начертаний независимо от значений XML."""
+def font_faces() -> dict[str, str | None]:
+    """Показывает, какое начертание следует искать при проверке печатного вида."""
     return {
-        f"{name} {style}": has_font(name, style)
-        for name in ("Arial", "Tahoma")
+        f"{name} {style}": font_face(name, style)
+        for name in ("Arial", "Tahoma", "Calibri")
         for style in ("Regular", "Bold", "Italic", "Bold Italic")
     }
+
+
+def font_warnings(blocks: list[dict], glyphs: dict[str, set[str]]) -> list[str]:
+    """Сравнивает запрошенные начертания и символы с напечатанными в PDF."""
+    required = defaultdict(set)
+    for block in blocks:
+        for span in block.get("spans", []):
+            fmt = span["fmt"]
+            family = fmt.get("font")
+            if family not in ("Arial", "Tahoma", "Calibri"):
+                continue
+            text = normalized(block["text"][span["start"] : span["end"]])
+            if not text:
+                continue
+            style = (
+                " ".join(name for flag, name in (("b", "Bold"), ("i", "Italic")) if fmt.get(flag))
+                or "Regular"
+            )
+            required[family, style].update(text)
+    notes = []
+    for (family, style), chars in sorted(required.items()):
+        face = font_face(family, style)
+        if not face or not chars.issubset(glyphs.get(face, set())):
+            notes.append(f"В PDF не подтверждён шрифт {family} {style}. Геометрия требует сверки")
+        elif face.startswith("WineTahoma"):
+            notes.append("Использована совместимая Tahoma из Wine. Геометрия требует сверки")
+    # Тема Word может задавать Calibri без явного имени семейства в абзаце.
+    if any(f.startswith("Carlito") for f in glyphs) and any(
+        span["fmt"].get("font") != "Carlito" for block in blocks for span in block.get("spans", [])
+    ):
+        notes.append("В PDF используется Carlito. Проверьте соответствие печати в Word")
+    return list(dict.fromkeys(notes))
 
 
 class Printout:
@@ -96,7 +133,7 @@ class Printout:
         self.blocks = []
         self.chars = []
         self.lines = []
-        self.fonts = set()
+        self.glyphs: dict[str, set[str]] = defaultdict(set)
         self.source = (
             data
             if ext == "pdf"
@@ -125,8 +162,10 @@ class Printout:
                 ):
                     for j, line in enumerate(block.get("lines", [])):
                         for span in line["spans"]:
-                            self.fonts.add(span["font"].split("+")[-1])
+                            face = span["font"].split("+")[-1]
+                            printed = self.glyphs[face]
                             for c in span["chars"]:
+                                printed.add(c["c"])
                                 words.append((c["c"], rectangle(pdf.Rect(c["bbox"]), page), (idx, j)))
                 scan = not re.search(r"[а-яА-Яa-z0-9]{2}", "".join(w[0] for w in words))
                 if scan and ext != "docx":
@@ -146,6 +185,7 @@ class Printout:
                     self.warnings.append(f"Стр. {i}. Текст не распознан")
                 self._index(i, words, scan)
                 self._geometry(page, i)
+        self.fonts = set(self.glyphs)
         self.content = "".join(self.chars)
 
     def _index(self, page: int, words: list[tuple], scan: bool) -> None:
@@ -254,22 +294,7 @@ class Printout:
 
     def limits(self, blocks: list[dict]) -> list[str]:
         """Проверяет реальную гарнитуру печати и сквозную нумерацию."""
-        notes = self.warnings.copy()
-        for font in ("Tahoma", "Arial"):
-            required = {
-                " ".join(
-                    style for flag, style in (("b", "Bold"), ("i", "Italic")) if s["fmt"].get(flag)
-                )
-                or "Regular"
-                for b in blocks
-                for s in b.get("spans", [])
-                if s["fmt"].get("font") == font
-            }
-            if required and (
-                not all(has_font(font, style) for style in required)
-                or not any(font.lower() in f.lower() for f in self.fonts)
-            ):
-                notes.append(f"Подмена шрифта {font}. Геометрия требует сверки")
+        notes = self.warnings + font_warnings(blocks, self.glyphs)
         if len(self.pages) > 1:
             for page in range(1, len(self.pages) + 1):
                 footer = "".join(

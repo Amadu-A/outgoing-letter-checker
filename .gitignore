@@ -2,6 +2,8 @@
 # Личные материалы и временные файлы проекта
 /data/*
 !/data/README.md
+/fonts/*
+!/fonts/README.md
 /.tmp/
 /examples/
 .env.*

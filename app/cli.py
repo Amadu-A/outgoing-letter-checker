@@ -16,6 +16,11 @@ from app.infra.validate import Inspector
 def main(command: str) -> None:
     """Выводит только счётчики и технические признаки без реальных реквизитов."""
     Path(".tmp/temp").mkdir(parents=True, exist_ok=True)
+    if command == "fonts":
+        from app.infra.printing import font_faces
+
+        print(json.dumps(font_faces(), indent=2))
+        return
     cfg = Settings()
     db = Database(cfg)
     catalog = Catalog(db, Storage(Path("data")), Inspector(cfg))

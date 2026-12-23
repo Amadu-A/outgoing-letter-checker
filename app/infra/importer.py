@@ -7,14 +7,18 @@ from pathlib import Path
 from app.application.catalog import Catalog
 from app.domain.core import digest, require
 from app.domain.profiles import identify, rules
-from app.infra.printing import font_report
+from app.infra.printing import font_faces
 
 
 def inventory(catalog: Catalog, root: Path, write: bool = False) -> dict:
     """Рекурсивный обход. В консоли только счётчики, полные измерения в приватном отчёте."""
     rows = []
     links = {}
-    fonts = font_report()
+    faces = font_faces()
+    fonts = {
+        key: bool(face and not face.startswith(("WineTahoma", "Carlito")))
+        for key, face in faces.items()
+    }
     for folder in ("Бланки", "Шаблоны писем из 1с"):
         for p in sorted((root / folder).rglob("*")):
             if p.name.startswith("~") or p.suffix.lower() != ".docx" or not p.is_file():
@@ -73,7 +77,9 @@ def inventory(catalog: Catalog, root: Path, write: bool = False) -> dict:
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(
         json.dumps(
-            dict(summary=summary, fonts=fonts, files=[r for _, r in rows]), ensure_ascii=False, indent=2
+            dict(summary=summary, fonts=fonts, font_faces=faces, files=[r for _, r in rows]),
+            ensure_ascii=False,
+            indent=2,
         ),
         "utf-8",
     )
