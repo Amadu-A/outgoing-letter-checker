@@ -38,7 +38,7 @@ class Service:
                 require(
                     not find_version(repo.versions(), explicit)["draft"], "Бланк ещё не активирован"
                 )
-            c = state.initial(meta, client)
+            c = state.initial(meta, client, args)
             total = 0
             for index, (item, data) in enumerate(zip(meta["files"], raw, strict=True)):
                 ext = Path(item["name"]).suffix.lower().lstrip(".")
@@ -105,7 +105,7 @@ class Service:
             state.file_by_id(c, fid)
             if vid:
                 require(not find_version(repo.versions(), vid)["draft"], "Редакция не подтверждена")
-            new = state.initial(c, "web")
+            new = state.initial(c, "web", ("switch", cid, rev, fid, vid))
             new["iteration"] += 1
             for f in c["files"]:
                 item = f["input"]

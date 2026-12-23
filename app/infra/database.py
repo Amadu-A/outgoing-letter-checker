@@ -10,7 +10,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from app.config import Settings
-from app.domain.core import digest, require, uid
+from app.domain.core import canonical, digest, require, uid
 
 
 class Database:
@@ -93,11 +93,14 @@ class Repository:
             "INSERT INTO organizations VALUES(%s,%s,%s) ON CONFLICT DO NOTHING",
             (code, v["name"], Jsonb(v["aliases"])),
         )
+        # Повтор после сбоя между записью файла и фиксацией транзакции использует тот же путь.
+        logical_id = canonical(["template", code])[:32]
         self.db.execute(
-            "INSERT INTO templates(id,code) VALUES(%s,%s) ON CONFLICT DO NOTHING", (uid(), code)
+            "INSERT INTO templates(id,code) VALUES(%s,%s) ON CONFLICT DO NOTHING", (logical_id, code)
         )
         t = self.db.execute("SELECT id FROM templates WHERE code=%s FOR UPDATE", (code,)).fetchone()
         v["template_id"] = t["id"]
+        v["id"] = canonical(["version", t["id"], v["sha256"]])[:32]
         row = self.db.execute(
             "SELECT id FROM versions WHERE template=%s AND sha=%s", (t["id"], v["sha256"])
         ).fetchone()

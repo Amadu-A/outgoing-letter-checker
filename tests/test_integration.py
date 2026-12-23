@@ -15,6 +15,7 @@ from app.bootstrap import Container
 from app.config import Settings
 from app.domain.core import Problem, uid
 from app.domain.state import versions
+from app.infra.database import Repository
 from app.infra.demo import letter
 from app.infra.documents import Engine
 from app.infra.printing import Printout
@@ -193,6 +194,8 @@ def test_mixed_pdf():
 
 def test_partial(tmp_path, monkeypatch):
     """Ошибка второго файла не создаёт ещё одну копию успешного при повторе."""
+    from app.main import create_app
+
     app = setup(tmp_path)
     meta = metadata()
     meta["files"].append(dict(meta["files"][0], file_id="B"))
@@ -209,6 +212,13 @@ def test_partial(tmp_path, monkeypatch):
         deleted=[],
     )
     original = Engine.render
+    client = TestClient(create_app(app))
+    client.headers["X-API-Key"] = app.cfg.onec_api_key.get_secret_value()
+    url = "/api/v1/checks/" + cid
+
+    def apply_http(data):
+        """Передаёт изменения через публичный API эмулятора."""
+        return client.post(url + "/apply", json=data, headers={"Idempotency-Key": uid()})
 
     def flaky(self, f, data, save=False):
         """Моделирует локальный отказ печати одного вложения."""
@@ -218,17 +228,52 @@ def test_partial(tmp_path, monkeypatch):
 
     with monkeypatch.context() as m:
         m.setattr(Engine, "render", flaky)
-        app.service.apply(cid, body, uid(), "1c")
+        assert apply_http(body).status_code == 202
         c = process(app)
     assert c["state"] == "partial"
+    assert client.get(url).json()["state"] == "partial"
+    assert client.get(url + "/files/A/result").status_code == 200
+    assert client.get(url + "/files/B/result").status_code == 409
     sha = c["files"][0]["result_sha256"]
     retry = deepcopy(body)
     retry.update(revision=c["revision"], retry_file_ids=["B"])
-    with pytest.raises(Problem):
-        app.service.apply(cid, dict(retry, accepted=[]), uid(), "1c")
-    app.service.apply(cid, retry, uid(), "1c")
+    assert apply_http(dict(retry, accepted=[])).status_code == 409
+    assert apply_http(retry).status_code == 202
     c = process(app)
     assert c["state"] == "completed" and sha == c["files"][0]["result_sha256"]
+    assert client.get(url + "/files/B/result").status_code == 200
+    with app.db.transaction() as repo:
+        c["expires_at"] = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+        repo.save(c)
+    app.service.expire()
+    assert client.get(url + "/files/B/result").status_code == 410
+    assert client.get(url).json()["files"][0]["result_state"] == "expired"
+    client.close()
+
+
+def test_retry_after_rollback(tmp_path, monkeypatch):
+    """Сбой после записи DOCX откатывает БД. Повтор не оставляет лишних файлов."""
+    app = setup(tmp_path)
+    meta, raw, request = metadata(), letter(), uid()
+
+    def broken(*args):
+        """Имитация обрыва транзакции перед фиксацией."""
+        raise OSError("Сбой транзакции")
+
+    with monkeypatch.context() as m:
+        m.setattr(Repository, "enqueue", broken)
+        m.setattr(Repository, "insert_version", broken)
+        with pytest.raises(OSError):
+            app.service.create(meta, [raw], request, "1c")
+        with pytest.raises(OSError):
+            app.catalog.add(raw, "v.docx", code="QA-ROLLBACK", profile="НТ")
+    paths = set(tmp_path.rglob("*.docx"))
+    assert len(paths) == 2
+    response = app.service.create(meta, [raw], request, "1c")
+    app.catalog.add(raw, "v.docx", code="QA-ROLLBACK", profile="НТ")
+    assert set(tmp_path.rglob("*.docx")) == paths and all(p.read_bytes() == raw for p in paths)
+    app.service.cancel(response["check_id"])
+    assert process(app)["state"] == "cancelled"
 
 
 def test_cancel(tmp_path):

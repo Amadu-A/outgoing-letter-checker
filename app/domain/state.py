@@ -30,9 +30,10 @@ def expiry(c: dict, hours: int) -> None:
         f["expires_at"] = c["expires_at"]
 
 
-def initial(meta: dict, client: str) -> dict:
+def initial(meta: dict, client: str, operation: tuple = ()) -> dict:
     """Создаёт независимую попытку и закрытый снимок карточки."""
-    cid = uid()
+    # При откате БД после записи файла повтор с тем же телом находит исходный объект.
+    cid = canonical(operation)[:32] if operation else uid()
     return dict(
         check_id=cid,
         document_id=meta["document_id"],
