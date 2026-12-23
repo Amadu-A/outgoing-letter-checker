@@ -28,7 +28,8 @@ if len(entries)!=1 or not re.fullmatch("[0-9a-f]{64}",entries[0]):
 sys.stdout.write(entries[0]+"\n")
 PY
 )
-printf '%s\n' "$password" | docker exec -i "$broker" rabbitmqctl -s add_user "$id"
+# В оболочке 4.1 stdin включается при двух аргументах. Ключ -s отключает ввод пароля.
+printf '%s\n' "$password" | docker exec -i "$broker" timeout 30 rabbitmqctl add_user "$id"
 unset password
 users=$("${ctl[@]}" list_users)
 grep -Eq "^$id[[:space:]]+\\[\\]$" <<<"$users"
