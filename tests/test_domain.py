@@ -15,7 +15,7 @@ from app.application.jobs import active
 from app.application.timing import timed
 from app.config import Settings
 from app.domain import state
-from app.domain.checks import attachments, formatting, requisites
+from app.domain.checks import attachments, formatting, requisites, same_person
 from app.domain.core import Problem, canonical, digest
 from app.domain.profiles import detect, resolve, rules, twips, version
 from app.domain.text import Demo, allowed, suggestions
@@ -64,6 +64,24 @@ def test_measurements():
     doc = Word(letter(errors=False), LIMIT)
     assert not formatting(doc.blocks, {"rules": rules("DEMO-1", {})}, False)
     assert not requisites(doc.blocks, dict(is_court=False, addressee="Образцов И. С."), None)
+
+
+def test_full_names():
+    """Проверяет падежи, полные имена и фамилии с одинаковой основой."""
+    assert same_person("Образцов И. С.", "Образцову И.С.")
+    assert same_person("Образцова И. С.", "Образцовой И. С.")
+    assert not same_person("Образцова И. С.", "Образцову И. С.")
+    assert not same_person("Образцов Илья Сергеевич", "Образцов Иван Семёнович")
+
+
+def test_cell_indent():
+    """Вложенная ячейка даёт локальное значение, перестройка таблиц запрещена."""
+    doc = Word(letter(), LIMIT)
+    b = next(b for b in doc.blocks if b["text"].startswith("Направляем"))
+    b["context"] = ["tc", "tbl", "tc", "tbl"]
+    items = formatting([b], {"rules": rules("DEMO-1", {})}, False)
+    item = next(i for i in items if i["property"] == "first")
+    assert "ячейки" in item["suggestion"] and not item["can_apply"]
 
 
 def test_point_edit():
@@ -167,6 +185,8 @@ def test_attachment():
     """Имя без содержания и неоднозначное соответствие не считаются точным."""
     files = [dict(name="Смета 248.pdf", evidence="Смета 249")]
     card = dict(attachments=["Смета 248"])
+    assert attachments([], card, files)[0]
+    files[0]["evidence"] = "Смета № 1248"
     assert attachments([], card, files)[0]
     files[0]["evidence"] = "Смета № 248"
     assert attachments([], card, files)[1]

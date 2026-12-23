@@ -67,7 +67,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing postgres password}
     volumes: [database:/var/lib/postgresql/data]
-    networks: [private]
+    networks:
+      private:
+        aliases: [outgoing-letter-checker-db]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 3s

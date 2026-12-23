@@ -106,9 +106,7 @@ def formatting(blocks: list[dict], v: dict, court: bool | None) -> list[dict]:
                         and (k != "line" or s["fmt"].get("lineRule") == "auto")
                     ):
                         continue
-                    if k in ("first", "left") and (
-                        b["fmt"].get("list") or "\t" in text or "tc" in b["context"]
-                    ):
+                    if k in ("first", "left") and (b["fmt"].get("list") or "\t" in text):
                         continue
                     edit = dict(block=b["id"], key=k, value=expected)
                     if by_run:
@@ -129,13 +127,16 @@ def formatting(blocks: list[dict], v: dict, court: bool | None) -> list[dict]:
                     )
                     fact = display(k, actual)
                     aim = display(k, expected)
+                    relative = (
+                        " от края ячейки" if k in ("first", "left") and "tc" in b["context"] else ""
+                    )
                     item = issue(
                         "formatting",
                         "Оформление",
                         b,
                         a,
                         z,
-                        f"{LABELS[k]} · {fact} → {aim}",
+                        f"{LABELS[k]}{relative} · {fact} → {aim}",
                         actual=fact,
                         expected=aim,
                         edit=edit if safe else None,
@@ -170,7 +171,22 @@ def person(text: str) -> tuple[str, str]:
             if len(words) < 3:
                 return "", ""
             last, a, b = words[-3], words[-2][0], words[-1][0]
-    return re.sub(r"(ов|ев|ин)(?:у|а|ой)?$", r"\1", last.lower()), a + b
+    last = last.lower().replace("ё", "е")
+    last = re.sub(r"(ов|ев|ин)у$", r"\1", last)
+    last = re.sub(r"(ов|ев|ин)ой$", r"\1а", last)
+    last = re.sub(r"скому$", "ский", last)
+    return re.sub(r"ской$", "ская", last), a + b
+
+
+def same_person(ref: str, actual: str) -> bool:
+    """Два полных имени нельзя приравнивать только по первым буквам."""
+    if norm(ref) and norm(ref) == norm(actual):
+        return True
+    if not person(ref)[0] or person(ref) != person(actual):
+        return False
+    full = r"\b[А-ЯЁ][а-яё-]+\s+([А-ЯЁ][а-яё-]+)\s+([А-ЯЁ][а-яё-]+)\b"
+    a, b = re.search(full, ref), re.search(full, actual)
+    return not (a and b) or a.groups() == b.groups()
 
 
 def requisites(blocks: list[dict], card: dict, v: dict | None) -> list[dict]:
@@ -211,14 +227,7 @@ def requisites(blocks: list[dict], card: dict, v: dict | None) -> list[dict]:
         ref = card.get(key)
         matches = [b for b in blocks if role(b) == scope and b["text"].strip()]
         if ref:
-            exact = [
-                b
-                for b in matches
-                if person(ref) == person(b["text"])
-                and person(ref)[0]
-                or norm(ref)
-                and norm(ref) == norm(b["text"])
-            ]
+            exact = [b for b in matches if same_person(ref, b["text"])]
             if len(exact) != 1:
                 b = next((x for x in matches if INITIALS.search(x["text"])), common)
                 out.append(
@@ -261,10 +270,12 @@ def requisites(blocks: list[dict], card: dict, v: dict | None) -> list[dict]:
                         "Проверьте город и организацию, затем должность и фамилию в дательном падеже, инициалы после фамилии",
                     )
                 )
+    found_date = False
     for b in blocks:
         if role(b) != "number":
             continue
         for m in DATE.finditer(b["text"]):
+            found_date = True
             try:
                 dt = datetime.strptime(m.group(), "%d.%m.%Y").date()
                 ok = dt.strftime("%d.%m.%Y") == m.group() and all(
@@ -274,6 +285,8 @@ def requisites(blocks: list[dict], card: dict, v: dict | None) -> list[dict]:
                 ok = False
             if not ok:
                 out.append(manual(b, "Дата", "Сверьте дату утверждения и формат ДД.ММ.ГГГГ", m=m))
+    if card.get("date") and not found_date:
+        out.append(manual(common, "Дата", "В карточке есть дата, в реквизитах письма она не найдена"))
     return out
 
 
@@ -287,12 +300,16 @@ def attachments(blocks: list[dict], card: dict, files: list[dict]) -> tuple[list
         if m:
             names.append((m.group(1).strip(" ."), b))
     for name, b in names:
-        tokens = set(re.findall(r"[\w-]{3,}|\d+", name.lower()))
+        tokens = set(re.findall(r"\d{2}\.\d{2}\.\d{4}|\d+|[а-яёa-z-]{3,}", name.lower()))
         found = []
         for f in files:
             text = f.get("evidence", "").lower()
             filename = Path(f["name"]).stem.lower()
-            if tokens and all(t in text for t in tokens) and any(t in filename for t in tokens):
+            if (
+                tokens
+                and all(re.search(r"(?<!\w)" + re.escape(t) + r"(?!\w)", text) for t in tokens)
+                and any(t in filename for t in tokens)
+            ):
                 found.append(f)
         if len(found) == 1:
             matched.append(name + " → " + found[0]["name"])

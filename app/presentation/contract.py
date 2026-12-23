@@ -88,6 +88,7 @@ def public(c: dict, web: bool = False) -> dict:
                 "org",
                 "basis",
                 "explicit",
+                "external_form",
                 "operations",
                 "readonly",
                 "pages",

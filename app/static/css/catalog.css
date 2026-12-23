@@ -5,7 +5,8 @@
 .catalog__side input{height:2.68rem}
 .catalog__side>div{margin-top:.95rem;overflow:auto;max-height:calc(100dvh - var(--head) - 13rem)}
 .catalog__side button{border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:1.11rem;padding:.69rem 1.08rem;justify-content:start;width:100%;font-weight:550;min-height:2.94rem}
-.catalog__side button[aria-current],.catalog__side button:hover{border-radius:.5rem;background:var(--soft);border-color:transparent}
+.catalog__side button[aria-current]{border-radius:.5rem;background:var(--soft);border-color:transparent}
+.catalog__side button:hover:not([aria-current]){border-radius:.5rem;background:#f6f7fc}
 .catalog__detail{padding:.32rem 1.1rem .5rem 1.8rem;min-width:0}
 .catalog__title{display:flex;align-items:center;gap:1.55rem;flex-wrap:wrap}
 .catalog__title h2{font-size:1.75rem}

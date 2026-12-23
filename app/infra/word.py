@@ -95,7 +95,7 @@ def properties(node: et._Element | None) -> dict:
                 result["font"] = font
         if name == "sz" and val:
             result["size"] = int(val) / 2
-        if name in ("b", "i", "u"):
+        if name in ("b", "i", "u", "keepNext", "keepLines", "vanish", "webHidden"):
             result[name] = val not in ("0", "false", "off", "none")
         if name == "jc":
             result["align"] = val
@@ -190,6 +190,7 @@ def paragraph(
             ancestors & {W + "hyperlink", W + "fldSimple", W + "sdt", W + "ins", W + "moveTo"}
         )
         style, sources = styles.effective(run, fmt, origin, True)
+        hidden = style.get("vanish") or style.get("webHidden")
         for t in run:
             if t.tag == W + "fldChar":
                 kind = t.get(W + "fldCharType")
@@ -203,7 +204,7 @@ def paragraph(
                     stack[-1][1] = True
                 elif kind == "end" and stack:
                     stack.pop()
-            if any(not entry[1] for entry in stack):
+            if hidden or any(not entry[1] for entry in stack):
                 continue
             val = (
                 t.text

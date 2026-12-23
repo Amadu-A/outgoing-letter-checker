@@ -39,6 +39,7 @@ def run(url: str, server: bool = False) -> None:
         expect(select("[data-orgs]")).to_contain_text("Нет эталонов")
         select("[data-search]").fill("")
         select("[data-orgs] button").nth(1).click()
+        expect(select("[data-orgs] [aria-current]")).to_have_count(1)
         shots("templates")
         page.get_by_text("История версий", exact=True).click()
         expect(select(".versions button").first).to_be_visible()
@@ -68,7 +69,19 @@ def run(url: str, server: bool = False) -> None:
         select(".sheet img").first.wait_for(timeout=180000)
         expect(select(".sheet img").first).not_to_have_js_property("naturalWidth", 0)
         expect(select("[data-side=after]")).to_have_attribute("aria-pressed", "true")
+        # У отступа, кегля и гарнитуры одного абзаца должны быть отдельные зоны наведения.
+        markers = select(".sheet .mark--line")
+        markers.first.wait_for()
+        positions = markers.evaluate_all(
+            "items => items.map(b => [b.style.left,b.style.top].join('/'))"
+        )
+        assert len(set(positions)) == len(positions) and len(positions) >= 3
         shots("results")
+        markers.first.click()
+        expect(select("article.is-current")).to_be_visible()
+        page.mouse.move(0, 0)
+        select(".review__issues").evaluate("panel => panel.scrollTop = 0")
+        select(".sheets").evaluate("panel => panel.scrollTop = 0")
         select("[data-more]").click()
         expect(select("[data-zoom]")).to_have_text("110%")
         select("[data-less]").click()

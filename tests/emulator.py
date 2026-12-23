@@ -21,6 +21,8 @@ from app.presentation.contract import validate
 def exercise(url: str, total: int = 8, empty: bool = False) -> None:
     """Прогоняет загрузку, проверку повторов и устаревшей карточки, гонку apply и скачивание."""
     start = time.monotonic()
+    if httpx.URL(url).host != "127.0.0.1":
+        raise ValueError("Запускайте эмулятор рядом с API, используйте адрес 127.0.0.1")
     client = httpx.Client(base_url=url, timeout=60, trust_env=False)
     assert client.get("/api/v1/checks/none").status_code == 401
     client.headers["X-API-Key"] = Settings().onec_api_key.get_secret_value()

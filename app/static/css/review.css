@@ -33,9 +33,9 @@
 .mark--before{background:#ffcbcb;border-color:#d52236}
 .mark--manual{background:#ffedbb;border-color:#af6500}
 .mark--line{background:#72a3ff;border:0;width:4px;left:3.8%}
-.mark--line:before{content:"";position:absolute;inset:-4px -9px}
+.mark--line:before{content:"";position:absolute;inset:-2px}
 .mark:hover,.mark:focus-visible,.mark.is-current{outline:2px solid var(--accent);outline-offset:2px}
-.mark--line.is-current:after,.mark--line:hover:after{content:"";position:absolute;left:6px;top:0;height:100%;width:var(--block-width);border:1px dashed #7ba4ff}
+.mark--line.is-current:after,.mark--line:hover:after{content:"";position:absolute;pointer-events:none;left:6px;top:0;height:100%;width:var(--block-width);border:1px dashed #7ba4ff}
 .review__wait{position:absolute;top:4.15rem;left:50%;transform:translateX(-50%);z-index:2;background:#f0eafa;border-radius:.45rem;padding:.28rem .7rem;font-size:.78rem}
 .review__issues{overflow-y:auto;scrollbar-width:thin;padding:.44rem .04rem;min-height:0}
 .review__issues h2{margin:0 0 1rem .18rem}

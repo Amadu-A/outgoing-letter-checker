@@ -19,7 +19,7 @@ function controls(){
   $("save").textContent=c.state==="partial"?"Повторить сохранение":c.state==="completed"?"Проверка завершена":"Сохранить правки ("+count+")";
   $("save").disabled=!!(busy||c.preview_pending||c.preview_error||c.successor||c.expired||!["reviewed","partial"].includes(c.state));
   $("save").title=count?"Сформировать отдельные проверенные копии":"Завершить проверку без создания файлов";
-  $("template").disabled=frozen;
+  $("template").disabled=frozen||!!c.files[state.index].external_form;
   $("wait").hidden=!(c.preview_pending||c.preview_error||c.successor||c.expired);
   $("wait").textContent=c.expired?"Срок хранения файла истёк":c.successor?"Предыдущая итерация":c.preview_error||"Обновляем предпросмотр…";
   for(const b of document.querySelectorAll("[data-action]"))b.disabled=frozen;
@@ -105,9 +105,11 @@ function render(reset=false){
   selector.replaceChildren(new Option("Определить автоматически",""));
   options(selector,versions);
   selector.value=f.template_version_id||"";
-  selector.title=f.basis||"Выбор бланка";
+  selector.title=[f.org,f.basis].filter(Boolean).join(" · ")||"Выбор бланка";
   $("auto").textContent=f.explicit?"Шаблон":f.basis?.startsWith("Привязка")?"Шаблон · 1С":"Шаблон · авто";
   const visible=f.issues.filter(i=>i.decision!=="deleted");
+  const priority=i=>!i.can_apply?2:i.kind==="text"?0:1;
+  visible.sort((a,b)=>priority(a)-priority(b));
   $("count").textContent="Замечания · "+visible.length;
   $("issues").replaceChildren(...visible.map(issueCard));
   if(!visible.length)$("issues").append(el("p","",f.coverage==="failed"?f.reason:"Нет замечаний"));

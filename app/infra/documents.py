@@ -10,7 +10,7 @@ from app.domain.checks import formatting, manual, requisites, role
 from app.domain.core import Problem, canonical, digest, require
 from app.domain.profiles import detect
 from app.domain.text import issue
-from app.infra.printing import Printout
+from app.infra.printing import Printout, normalized
 from app.infra.rewrite import header_edits, rewrite
 from app.infra.validate import Inspector
 from app.infra.word import Word
@@ -43,20 +43,60 @@ def geometry(doc: Word, printout: Printout, v: dict) -> list[dict]:
                 )
             )
     starts = printout.positions(doc.blocks)
+    previous = None
     for b in doc.blocks:
         if b["id"] not in starts or "document" not in b["id"] or b["context"]:
             continue
         pos = starts[b["id"]]
-        page, _, rect = printout.lines[pos]
-        g = printout.geometry[page - 1]
-        if any(
-            y < 0.15 and y + h > rect[1] + 0.005 and x <= rect[0] < x + w for x, y, w, h in g["images"]
+        rows = printout.lines[pos : pos + len(normalized(b["text"]))]
+        if not rows:
+            continue
+        touched = set()
+        clipped = False
+        for page, _, (left, top, width, height) in rows:
+            g = printout.geometry[page - 1]
+            clipped |= (
+                min(left, 1 - left - width) * g["width"] < 0.2
+                or min(top, 1 - top - height) * g["height"] < 0.2
+            )
+            for x, y, w, h in g["images"]:
+                if h > 0.5 or top + height <= y or top >= y + h or left + width <= x or left >= x + w:
+                    continue
+                if y < 0.15:
+                    touched.add("шапки")
+                if y + h > 0.85:
+                    touched.add("подвала")
+        for zone in sorted(touched):
+            issues.append(
+                manual(
+                    b,
+                    "Границы " + zone,
+                    "Возможное пересечение текста с графикой " + zone,
+                    "formatting",
+                )
+            )
+        if clipped:
+            issues.append(manual(b, "Границы листа", "Сверьте выход текста за границу", "formatting"))
+        if (
+            previous
+            and previous[1] != rows[0][0]
+            and (previous[0]["fmt"].get("keepNext") or role(previous[0]) == "greeting")
         ):
             issues.append(
-                manual(b, "Границы шапки", "Возможное наложение текста на шапку", "formatting")
+                manual(
+                    previous[0],
+                    "Отрыв блока",
+                    "Сверьте перенос связанного абзаца на другой лист",
+                    "formatting",
+                )
             )
-        if rect[0] * g["width"] < 0.2 or (rect[1] + rect[3]) * g["height"] >= g["height"] - 0.2:
-            issues.append(manual(b, "Границы листа", "Сверьте выход текста за границу", "formatting"))
+        if rows[0][0] != rows[-1][0] and b["fmt"].get("keepLines"):
+            issues.append(
+                manual(
+                    b, "Отрыв строк", "Абзац с запретом разрыва разделён между страницами", "formatting"
+                )
+            )
+        previous = (b, rows[-1][0])
     return issues
 
 
@@ -135,6 +175,17 @@ class Engine(Inspector):
             return issues
         issues.extend(formatting(b, v, card.get("is_court")))
         issues.extend(geometry(doc, view, v))
+        for note in notes:
+            if "номер справа внизу" in note:
+                page = int(note.split()[1].rstrip("."))
+                issues.append(
+                    manual(
+                        {"description": f"Страница {page}", "page": page},
+                        "Нумерация",
+                        note,
+                        "formatting",
+                    )
+                )
         if v["features"]["media"]:
             notes.append("Ориентир в графике шапки требует калибровки Word")
         if (
