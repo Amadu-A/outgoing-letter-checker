@@ -47,15 +47,16 @@ class Inspector:
             if ext in formats:
                 with Image.open(BytesIO(data)) as img:
                     require(img.format == formats[ext], "Формат изображения не совпадает", 415)
-                    require(img.n_frames <= self.cfg.max_pages, "Превышено число страниц", 413)
-                    for i in range(img.n_frames):
+                    frames = getattr(img, "n_frames", 1)
+                    require(frames <= self.cfg.max_pages, "Превышено число страниц", 413)
+                    for i in range(frames):
                         img.seek(i)
                         require(
                             img.width * img.height <= self.cfg.max_pixels,
                             "Превышено число пикселей",
                             413,
                         )
-                    return dict(pages=img.n_frames, signed=False)
+                    return dict(pages=frames, signed=False)
         except Problem:
             raise
         except Exception as exc:

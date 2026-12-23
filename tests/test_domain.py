@@ -9,7 +9,9 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
+import pymupdf as pdf
 import pytest
+from PIL import Image
 
 from app.application.jobs import active
 from app.application.timing import timed
@@ -20,9 +22,11 @@ from app.domain.core import Problem, canonical, digest
 from app.domain.profiles import detect, resolve, rules, twips, version
 from app.domain.text import Demo, allowed, suggestions
 from app.infra.demo import letter
+from app.infra.printing import image_pdf
 from app.infra.rewrite import header_edits, rewrite
 from app.infra.shared import VLM
 from app.infra.storage import Storage
+from app.infra.validate import Inspector
 from app.infra.word import Word
 
 LIMIT = 50 * 1024**2
@@ -248,6 +252,24 @@ def test_external_field():
             out.writestr(path, contents)
     with pytest.raises(Problem, match="Внешнее поле"):
         Word(data.getvalue(), LIMIT)
+
+
+@pytest.mark.parametrize(
+    "ext,fmt,count", [("jpeg", "JPEG", 1), ("jpg", "JPEG", 1), ("png", "PNG", 1), ("tiff", "TIFF", 2)]
+)
+def test_image_frames(ext, fmt, count):
+    """Обычный JPEG без атрибута n_frames и все страницы TIFF доходят до предпросмотра."""
+    data = BytesIO()
+    image = Image.new("RGB", (240, 160), "white")
+    options = dict(save_all=True, append_images=[image]) if count > 1 else {}
+    image.save(data, format=fmt, **options)
+    raw = data.getvalue()
+    assert Inspector(Settings()).inspect(raw, ext)["pages"] == count
+    with pdf.open(stream=image_pdf(raw, count), filetype="pdf") as out:
+        assert out.page_count == count
+    if count > 1:
+        with pytest.raises(Problem):
+            image_pdf(raw, 1)
 
 
 def test_corrupt():

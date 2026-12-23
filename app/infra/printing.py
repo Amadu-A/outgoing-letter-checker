@@ -30,8 +30,9 @@ def rectangle(box: pdf.Rect, page: pdf.Page) -> list[float]:
 def image_pdf(data: bytes, max_pages: int) -> bytes:
     """Сохраняет отдельные листы TIFF, учитывает ориентацию камеры."""
     with Image.open(BytesIO(data)) as img, pdf.open() as result:
-        require(img.n_frames <= max_pages, "Слишком много страниц", 413)
-        for i in range(img.n_frames):
+        frames = getattr(img, "n_frames", 1)
+        require(frames <= max_pages, "Слишком много страниц", 413)
+        for i in range(frames):
             img.seek(i)
             picture = ImageOps.exif_transpose(img).convert("RGB")
             out = BytesIO()
