@@ -1,0 +1,25 @@
+/* app/static/css/catalog.css */
+/* Каталог бланков со списком организаций и версиями. */
+.catalog{display:grid;grid-template-columns:34% 1fr;padding:1.04rem 1.24rem;min-height:calc(100dvh - var(--head) - 9.6vw)}
+.catalog__side{border-right:1px solid var(--line);padding-right:1rem}
+.catalog__side input{height:2.68rem}
+.catalog__side>div{margin-top:.95rem;overflow:auto;max-height:calc(100dvh - var(--head) - 13rem)}
+.catalog__side button{border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:1.11rem;padding:.69rem 1.08rem;justify-content:start;width:100%;font-weight:550;min-height:2.94rem}
+.catalog__side button[aria-current],.catalog__side button:hover{border-radius:.5rem;background:var(--soft);border-color:transparent}
+.catalog__detail{padding:.32rem 1.1rem .5rem 1.8rem;min-width:0}
+.catalog__title{display:flex;align-items:center;gap:1.55rem;flex-wrap:wrap}
+.catalog__title h2{font-size:1.75rem}
+.catalog__detail p{margin:.46rem 0 1.25rem;font-size:1.05rem}
+.catalog__download{display:flex;align-items:center;justify-content:space-between;font-size:1.12rem;font-weight:600;min-height:3.1rem;padding:0 1rem;margin-bottom:1.2rem;color:var(--ink);border:1.6px solid var(--line);border-radius:.52rem;text-decoration:none}
+.catalog__download svg{width:1.29rem;stroke:currentColor;stroke-width:2}
+.catalog__detail h3{font-size:1.4rem;margin-bottom:.6rem}
+.rules{margin:0 0 1.38rem;display:grid;grid-template-columns:40% 1fr;font-size:1.05rem}
+.rules dt,.rules dd{border-bottom:1px solid var(--line);padding:.48rem .14rem;margin:0}
+.rules dt{font-weight:620}
+.catalog__extra{margin:1rem 0;color:var(--mute);font-size:.84rem}
+.catalog__extra p{font-size:inherit;margin:.54rem 0}
+.catalog__detail .actions{justify-content:flex-start;gap:1.8rem}
+.catalog__detail .button{font-weight:600}
+.link{border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:.2rem;font-size:1.07rem}
+.versions{margin:1rem 0;display:grid;gap:.45rem}
+.versions button[aria-current]{background:var(--soft)}

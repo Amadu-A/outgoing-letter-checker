@@ -1,0 +1,26 @@
+<!-- app/templates/results.html -->
+{% extends 'base.html' %}
+{% block title %}Результаты проверки{% endblock %}
+{% block body %}
+<div class="heading"><h1><a href="/history" aria-label="К истории" class="back">←</a> Результаты проверки</h1>
+<button class="button button--primary" data-save disabled>Сохранить правки</button></div>
+<section class="panel progress" data-progress role="status">
+<h2 data-state>Получение проверки…</h2><progress max="100" value="0"></progress><ul data-steps></ul>
+<button data-cancel hidden>Отменить проверку</button></section>
+<section class="review" data-review hidden>
+<div class="review__left">
+<div class="toolbar panel">
+<div class="picker"><button data-file aria-expanded="false" aria-label="Выбрать файл"></button><div class="picker__menu panel" data-menu hidden></div></div>
+<label class="picker picker--template"><span data-auto>Шаблон · авто</span><select data-template aria-label="Шаблон"></select></label>
+<div class="toggle" role="group" aria-label="Вид документа"><button data-side="before" aria-pressed="false">До</button><button data-side="after" aria-pressed="true">После</button></div>
+<div class="zoom"><button data-less aria-label="Уменьшить">−</button><output data-zoom>100%</output><button data-more aria-label="Увеличить">+</button></div>
+</div>
+<div class="review__wait" role="status" data-wait hidden></div>
+<div class="sheets" tabindex="0" aria-label="Страницы документа" data-doc></div>
+</div>
+<aside class="review__issues" aria-label="Замечания">
+<h2 data-count>Замечания</h2><div data-downloads></div><div data-issues></div>
+<details class="summary" data-summary><summary>Сводка и журнал</summary><div data-log></div></details>
+</aside>
+</section>
+{% endblock %}

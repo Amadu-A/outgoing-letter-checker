@@ -1,0 +1,27 @@
+<!-- app/templates/upload.html -->
+{% extends 'base.html' %}
+{% block title %}Новая проверка{% endblock %}
+{% block body %}
+<h1>Новая проверка</h1>
+<form class="panel upload" data-upload data-count="{{max_files}}" data-size="{{max_file}}" data-total="{{max_batch}}">
+<div class="upload__fields">
+<label>Организация и бланк<select name="organization"><option value="">Определить автоматически</option></select></label>
+<label class="check"><input type="checkbox" name="court">Судебное письмо</label>
+</div>
+<section class="drop" data-drop aria-label="Загрузка файлов">
+<svg viewBox="0 0 82 66" aria-hidden="true"><path d="M29 52H17a16 16 0 1 1 1-32 22 22 0 0 1 44 2 15 15 0 1 1 2 30H52M41 62V29M31 39l10-10 10 10"/></svg>
+<h2>Перетащите письмо и приложения</h2>
+<input type="file" accept=".docx,.doc,.pdf,.png,.tif,.tiff,.jpg,.jpeg" multiple hidden data-input>
+<button type="button" class="button button--outlined" data-pick>Выбрать файлы</button>
+<span>DOC, DOCX, PDF и сканы</span></section>
+<ul class="upload__files" data-list aria-live="polite"></ul>
+<details class="card"><summary>Реквизиты карточки</summary>
+<div class="card__fields">
+{% for key,label in [('sender','Отправитель'),('recipient','Получатель'),('addressee','Адресат'),('signatory','Подписант'),('executor','Исполнитель'),('executor_phone','Телефон исполнителя'),('number','Исходящий номер'),('date','Дата письма'),('approval_date','Дата утверждения'),('attachments','Приложения через запятую')] %}
+<label>{{label}}<input name="{{key}}" type="{{ 'date' if 'date' in key else 'text' }}" maxlength="500"></label>
+{% endfor %}
+</div>
+<div data-flags></div></details>
+<div class="upload__submit"><button class="button button--primary" data-start disabled>Проверить файлы</button></div>
+</form>
+{% endblock %}

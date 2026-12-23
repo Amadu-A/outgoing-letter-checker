@@ -1,0 +1,19 @@
+<!-- app/templates/base.html -->
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · Вычитка</title>
+<link rel="stylesheet" href="/static/css/style.css">
+<script type="module" src="/static/js/{{ page }}.js"></script>
+</head><body class="page page--{{ page }}">
+<header class="header">
+<a class="header__brand" href="/">
+<svg viewBox="0 0 42 36" aria-hidden="true"><path d="M40 11V8a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v20a5 5 0 0 0 5 5h28a5 5 0 0 0 5-5V17M13 14l8 7L34 10"/></svg>Вычитка</a>
+<nav class="header__nav" aria-label="Основное меню">
+{% for href,name,active in [('/','Проверка',page in ('upload','results')),('/templates','Бланки',page=='templates'),('/history','История',page=='history')] %}
+<a href="{{ href }}" {% if active %}aria-current="page"{% endif %}>{{ name }}</a>
+{% endfor %}</nav>
+{% if local %}<small class="header__mode">Демо · без ИИ</small>{% endif %}</header>
+<p class="notice" role="alert" data-error hidden></p>
+<main class="content" data-cid="{{ cid }}">{% block body %}{% endblock %}</main>
+</body></html>

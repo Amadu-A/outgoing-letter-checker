@@ -1,0 +1,125 @@
+# compose.yaml
+# Только прокси имеет порт. PostgreSQL доступен исключительно в частной сети.
+name: outgoing-letter-checker
+x-logs: &logs
+  driver: local
+  options: {max-size: "10m", max-file: "5"}
+x-app: &app
+  image: outgoing-letter-checker:local
+  build: .
+  restart: unless-stopped
+  logging: *logs
+  user: "${APP_UID}:${APP_GID}"
+  cpus: ${CPU_LIMIT}
+  mem_limit: ${RAM_LIMIT}
+  pids_limit: 256
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs:
+    - /tmp:mode=1777,size=256m
+    - /app/.tmp:mode=1777,size=1024m
+  environment: &env
+    MODE: ${MODE:?missing MODE}
+    POSTGRES_HOST: ${POSTGRES_HOST:?missing POSTGRES_HOST}
+    POSTGRES_DB: ${POSTGRES_DB:?missing POSTGRES_DB}
+    POSTGRES_USER: ${POSTGRES_USER:?missing POSTGRES_USER}
+    POSTGRES_PORT: ${POSTGRES_PORT:?missing POSTGRES_PORT}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD}
+    ONEC_API_KEY: ${ONEC_API_KEY:?missing ONEC_API_KEY}
+    CSRF_SECRET: ${CSRF_SECRET:?missing CSRF_SECRET}
+    RABBITMQ_HOST: ${RABBITMQ_HOST:?missing RABBITMQ_HOST}
+    RABBITMQ_PORT: ${RABBITMQ_PORT:?missing RABBITMQ_PORT}
+    RABBITMQ_USER: ${RABBITMQ_USER:?missing RABBITMQ_USER}
+    RABBITMQ_VHOST: ${RABBITMQ_VHOST:?missing RABBITMQ_VHOST}
+    RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-}
+    RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:?missing RABBITMQ_QUEUE}
+    SHARED_VLM_BASE_URL: ${SHARED_VLM_BASE_URL:?missing SHARED_VLM_BASE_URL}
+    SHARED_VLM_MODEL: ${SHARED_VLM_MODEL:?missing SHARED_VLM_MODEL}
+    VLM_TIMEOUT: ${VLM_TIMEOUT:?missing VLM_TIMEOUT}
+    VLM_CHARS: ${VLM_CHARS:?missing VLM_CHARS}
+    VLM_TOKENS: ${VLM_TOKENS:?missing VLM_TOKENS}
+    MAX_FILES: ${MAX_FILES:?missing MAX_FILES}
+    MAX_FILE_MB: ${MAX_FILE_MB:?missing MAX_FILE_MB}
+    MAX_BATCH_MB: ${MAX_BATCH_MB:?missing MAX_BATCH_MB}
+    MAX_PAGES: ${MAX_PAGES:?missing MAX_PAGES}
+    MAX_UNPACK_MB: ${MAX_UNPACK_MB:?missing MAX_UNPACK_MB}
+    MAX_PIXELS: ${MAX_PIXELS:?missing MAX_PIXELS}
+    CONVERT_TIMEOUT: ${CONVERT_TIMEOUT:?missing CONVERT_TIMEOUT}
+    OCR_TIMEOUT: ${OCR_TIMEOUT:?missing OCR_TIMEOUT}
+    JOB_TIMEOUT: ${JOB_TIMEOUT:?missing JOB_TIMEOUT}
+    JOB_LEASE: ${JOB_LEASE:?missing JOB_LEASE}
+    JOB_ATTEMPTS: ${JOB_ATTEMPTS:?missing JOB_ATTEMPTS}
+    FILE_TTL_HOURS: ${FILE_TTL_HOURS:?missing FILE_TTL_HOURS}
+  volumes:
+    - ${DATA_DIR}/checks:/app/data/checks
+    - ${DATA_DIR}/templates:/app/data/templates:ro
+  depends_on:
+    postgres: {condition: service_healthy}
+  networks: [private]
+services:
+  postgres:
+    image: postgres:16.15-alpine
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing postgres password}
+    volumes: [database:/var/lib/postgresql/data]
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    <<: *app
+    volumes:
+      - ${DATA_DIR}/checks:/app/data/checks
+      - ${DATA_DIR}/templates:/app/data/templates
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health/live',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  worker:
+    <<: *app
+    command: ["python","-m","app.worker"]
+    healthcheck:
+      test: ["CMD","python","-m","app.cli","alive"]
+      interval: 20s
+      timeout: 10s
+      retries: 4
+  tools:
+    <<: *app
+    restart: "no"
+    profiles: [tools]
+    entrypoint: ["python","-m","app.cli"]
+    volumes:
+      - ${DATA_DIR}:/sources:ro
+      - ${DATA_DIR}/templates:/app/data/templates
+      - ${DATA_DIR}/inbox:/app/data/inbox
+      - ./.tmp/reports:/app/.tmp/reports
+  web:
+    image: nginx:alpine
+    restart: unless-stopped
+    logging: *logs
+    ports:
+      - "${BIND_IP}:${HTTP_PORT}:8080"
+    environment:
+      WEB_CIDR: ${WEB_CIDR}
+      MANAGE_CIDR: ${MANAGE_CIDR}
+      MAX_BATCH_MB: ${MAX_BATCH_MB}
+    command: ["/bin/sh", "-ec", "export BODY_LIMIT_MB=$((MAX_BATCH_MB+2)) && exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    entrypoint: []
+    volumes:
+      - ./ops/web.conf.template:/etc/nginx/templates/default.conf.template:ro
+    networks: [private,front]
+    depends_on:
+      api: {condition: service_healthy}
+networks:
+  private: {internal: true}
+  front: {}
+volumes:
+  database: {}

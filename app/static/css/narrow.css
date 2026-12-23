@@ -1,0 +1,44 @@
+/* app/static/css/narrow.css */
+/* Адаптация рабочего пространства и управления для узких экранов. */
+@media(max-width:1150px){
+ .toolbar{gap:.34rem;padding:.55rem .4rem}
+ .toggle button{padding:0 .4rem}
+ .zoom button{padding:0 .28rem}
+ .issue{padding:.7rem}
+ .issue button{padding:.36rem}
+ .table{min-width:940px}
+}
+@media(max-width:900px){
+ .header{gap:4vw}.header__brand{font-size:1.3rem;gap:.4rem}.header__nav{gap:3vw;font-size:1rem}
+ .review{display:block;height:auto}.review__left{height:68dvh}.review__issues{padding:1rem 0}
+ .page--upload .content{max-width:96vw}
+ .catalog{grid-template-columns:1fr;padding:.9rem}
+ .catalog__side{border:0;padding:0}.catalog__side>div{max-height:10rem}
+ .catalog__detail{padding:1rem 0}
+ .upload__fields{grid-template-columns:1fr;gap:.6rem}
+}
+@media(max-width:640px){
+ :root{--head:auto}.header{padding:.6rem 3vw 0;gap:.45rem;flex-wrap:wrap}
+ .header__mode{order:1}.header__nav{width:100%;order:2;gap:1.6rem;height:2.5rem}
+ .header__nav a[aria-current]:after{bottom:.14rem}
+ .content{padding:0 3vw 1rem}
+ .page--upload .content{max-width:100%}.upload{padding:.9rem}
+ .page--upload h1{margin:.8rem 0}
+ .drop h2{font-size:1.08rem}
+ .card__fields,.filters{grid-template-columns:1fr;gap:.5rem}
+ .upload__submit button{width:100%}
+ .upload__files li{padding:0 .4rem;gap:.3rem}
+ .heading{height:auto;flex-wrap:wrap;padding:.8rem 0}
+ .heading button{width:100%}
+ .toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .picker__menu{width:88vw}
+ .picker select{font-size:16px}
+ .toggle button,.zoom button{flex:1}
+ .review__wait{top:6rem;width:90%;text-align:center}
+ .actions{flex-wrap:wrap}
+ .rules{font-size:.95rem;grid-template-columns:45% 1fr}
+ .rules dt{padding-right:.4rem}.catalog__title{gap:.5rem}
+ .catalog__title h2{font-size:1.35rem}
+ .page--history .content{padding:.8rem 3vw}
+ .notice{width:90vw}
+}

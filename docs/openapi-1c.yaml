@@ -1,0 +1,928 @@
+# docs/openapi-1c.yaml
+openapi: 3.0.3
+info:
+  title: Вычитка · API 1С:ДО
+  version: 1.0.0
+  description: Инструкция в docs/1C_API.md. metadata передаётся текстом JSON по схеме Metadata. Даты в JSON — ISO 8601.
+security:
+- OneCKey: []
+paths:
+  /api/v1/checks:
+    post:
+      operationId: createCheck
+      summary: Принять комплект
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: Принять комплект
+          content:
+            application/json:
+              example: {check_id: C1, state: queued, revision: 1}
+              schema:
+                $ref: '#/components/schemas/Receipt'
+          headers:
+            Retry-After:
+              description: Секунды до следующего опроса
+              schema:
+                type: integer
+                minimum: 1
+        '400':
+          description: Запрос не разобран
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Неверный или отсутствующий ключ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Недопустимая операция
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Устаревшая ревизия, конфликт ключа или состояния
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: Файл удалён по сроку хранения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Превышен лимит
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Неверный формат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Невалидные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Лимит нагрузки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Временная недоступность
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                metadata:
+                  type: string
+                  description: Текст JSON UTF-8 по схеме Metadata. Порядок файлов совпадает с files.
+                  example: '{"document_id": "D42", "card_revision": "17", "iteration": 1, "initiator": "U7", "card": {"sender":
+                    "ООО Пример", "recipient": "ООО Вектор", "addressee": "Иванов И. С.", "executor": "Петров Иван Сергеевич",
+                    "is_court": false, "attachments": ["Спецификация"]}, "files": [{"file_id": "F1", "version_id": "3", "name":
+                    "Письмо.docx", "signed": false}, {"file_id": "F2", "version_id": "1", "name": "Спецификация.pdf", "signed":
+                    false}]}'
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+              required:
+              - metadata
+              - files
+  /api/v1/checks/{check_id}:
+    get:
+      operationId: getCheck
+      summary: Статус, замечания и сводка
+      parameters:
+      - in: path
+        name: check_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      responses:
+        '200':
+          description: Статус, замечания и сводка
+          content:
+            application/json:
+              examples:
+                reviewed:
+                  summary: Есть одна допустимая правка
+                  value: {"check_id":"C1","document_id":"D1","card_revision":"17","iteration":1,"revision":2,"state":"reviewed","progress":100,"initiator":"U7","created_at":"2026-02-01T10:00:00Z","summary_url":"/checks/C1","files":[{"file_id":"F1","version_id":"3","name":"Письмо.docx","signed":false,"coverage":"full","result_state":"none","issues":[{"issue_id":"I1","kind":"text","source":"ai","location":{"paragraph":2,"description":"Абзац 2","start":2,"end":13},"fragment":"соответсвии","suggestion":"соответствии","can_apply":true,"selected":true,"decision":"undecided","applied":false}]}]}
+                unchanged:
+                  summary: Правку отклонили, скачивать нечего
+                  value: {"check_id":"C1","document_id":"D1","card_revision":"17","iteration":1,"revision":4,"state":"completed","progress":100,"initiator":"U7","created_at":"2026-02-01T10:00:00Z","summary_url":"/checks/C1","files":[{"file_id":"F1","version_id":"3","name":"Письмо.docx","signed":false,"coverage":"full","result_state":"none","issues":[{"issue_id":"I1","kind":"text","source":"ai","location":{"paragraph":2,"description":"Абзац 2","start":2,"end":13},"fragment":"соответсвии","suggestion":"соответствии","can_apply":true,"selected":false,"decision":"rejected","applied":false}]}],"actor":"U7"}
+              schema:
+                $ref: '#/components/schemas/Check'
+          headers:
+            Retry-After:
+              description: Секунды до следующего опроса
+              schema:
+                type: integer
+                minimum: 1
+        '400':
+          description: Запрос не разобран
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Неверный или отсутствующий ключ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Недопустимая операция
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Устаревшая ревизия, конфликт ключа или состояния
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: Файл удалён по сроку хранения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Превышен лимит
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Неверный формат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Невалидные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Лимит нагрузки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Временная недоступность
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/checks/{check_id}/apply:
+    post:
+      operationId: applyCheck
+      summary: Зафиксировать решения и подготовить DOCX
+      parameters:
+      - in: path
+        name: check_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: Зафиксировать решения и подготовить DOCX
+          content:
+            application/json:
+              example: {check_id: C1, state: applying, revision: 3}
+              schema:
+                $ref: '#/components/schemas/Receipt'
+          headers:
+            Retry-After:
+              description: Секунды до следующего опроса
+              schema:
+                type: integer
+                minimum: 1
+        '400':
+          description: Запрос не разобран
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Неверный или отсутствующий ключ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Недопустимая операция
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Устаревшая ревизия, конфликт ключа или состояния
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: Файл удалён по сроку хранения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Превышен лимит
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Неверный формат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Невалидные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Лимит нагрузки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Временная недоступность
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Apply'
+  /api/v1/checks/{check_id}/files/{file_id}/result:
+    get:
+      operationId: downloadResult
+      summary: Скачать исправленный файл
+      parameters:
+      - in: path
+        name: check_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      responses:
+        '200':
+          description: Скачать исправленный файл
+          headers:
+            Content-Disposition:
+              description: Имя копии в UTF-8 по RFC 5987
+              schema:
+                type: string
+              example: "attachment; filename*=UTF-8''result.docx"
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Запрос не разобран
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Неверный или отсутствующий ключ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Недопустимая операция
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Устаревшая ревизия, конфликт ключа или состояния
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: Файл удалён по сроку хранения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Превышен лимит
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Неверный формат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Невалидные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Лимит нагрузки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ошибка сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Временная недоступность
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    OneCKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    FileVersion:
+      type: object
+      additionalProperties: false
+      properties:
+        file_id:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+        version_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        signed:
+          type: boolean
+      required:
+      - file_id
+      - version_id
+      - signed
+    InputFile:
+      type: object
+      additionalProperties: false
+      properties:
+        file_id:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+        version_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        signed:
+          type: boolean
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        template_code:
+          type: string
+          minLength: 1
+          maxLength: 128
+        template_ref:
+          type: string
+        external_form:
+          type: boolean
+      required:
+      - file_id
+      - version_id
+      - signed
+      - name
+    Card:
+      type: object
+      additionalProperties: false
+      properties:
+        sender:
+          type: string
+        recipient:
+          type: string
+        addressee:
+          type: string
+        executor:
+          type: string
+        executor_phone:
+          type: string
+        signatory:
+          type: string
+        number:
+          type: string
+        date:
+          type: string
+          format: date
+        approval_date:
+          type: string
+          format: date
+        is_court:
+          type: boolean
+          nullable: true
+        attachments:
+          type: array
+          items:
+            type: string
+          minItems: 0
+    Metadata:
+      type: object
+      additionalProperties: false
+      properties:
+        document_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        card_revision:
+          type: string
+          minLength: 1
+          maxLength: 128
+        iteration:
+          type: integer
+          minimum: 1
+        initiator:
+          type: string
+          minLength: 1
+          maxLength: 128
+        document_type:
+          type: string
+          enum:
+          - outgoing_letter
+        card:
+          $ref: '#/components/schemas/Card'
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/InputFile'
+          minItems: 1
+      required:
+      - document_id
+      - card_revision
+      - iteration
+      - initiator
+      - card
+      - files
+      example:
+        document_id: D42
+        card_revision: '17'
+        iteration: 1
+        initiator: U7
+        card:
+          sender: ООО Пример
+          recipient: ООО Вектор
+          addressee: Иванов И. С.
+          executor: Петров Иван Сергеевич
+          is_court: false
+          attachments:
+          - Спецификация
+        files:
+        - file_id: F1
+          version_id: '3'
+          name: Письмо.docx
+          signed: false
+        - file_id: F2
+          version_id: '1'
+          name: Спецификация.pdf
+          signed: false
+    Apply:
+      type: object
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+        card_revision:
+          type: string
+          minLength: 1
+          maxLength: 128
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/FileVersion'
+          minItems: 1
+        accepted:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          minItems: 0
+          uniqueItems: true
+        rejected:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          minItems: 0
+          uniqueItems: true
+        deleted:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          minItems: 0
+          uniqueItems: true
+        retry_file_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          minItems: 0
+          uniqueItems: true
+      required:
+      - revision
+      - card_revision
+      - actor
+      - files
+      - accepted
+      - rejected
+      - deleted
+      example:
+        revision: 2
+        card_revision: '17'
+        actor: U7
+        files:
+        - file_id: F1
+          version_id: '3'
+          signed: false
+        - file_id: F2
+          version_id: '1'
+          signed: false
+        accepted:
+        - I1
+        rejected:
+        - I2
+        deleted: []
+    Receipt:
+      type: object
+      additionalProperties: false
+      properties:
+        check_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        state:
+          type: string
+          enum:
+          - queued
+          - applying
+        revision:
+          type: integer
+          minimum: 1
+      required:
+      - check_id
+      - state
+      - revision
+    Location:
+      type: object
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        block_id:
+          type: string
+        paragraph:
+          type: integer
+          minimum: 1
+        start:
+          type: integer
+          minimum: 0
+        end:
+          type: integer
+          minimum: 0
+        rectangles:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              minimum: 0
+              maximum: 1
+            minItems: 4
+            maxItems: 4
+          minItems: 0
+        description:
+          type: string
+      required:
+      - description
+    Issue:
+      type: object
+      additionalProperties: false
+      properties:
+        issue_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        kind:
+          type: string
+          enum:
+          - text
+          - formatting
+          - requisites
+          - attachments
+        source:
+          type: string
+          enum:
+          - rules
+          - ai
+          - ocr
+        location:
+          $ref: '#/components/schemas/Location'
+        fragment:
+          type: string
+        actual:
+          type: string
+        expected:
+          type: string
+        suggestion:
+          type: string
+        reason:
+          type: string
+        can_apply:
+          type: boolean
+        selected:
+          type: boolean
+        decision:
+          type: string
+          enum:
+          - undecided
+          - accepted
+          - rejected
+          - deleted
+        applied:
+          type: boolean
+      required:
+      - issue_id
+      - kind
+      - source
+      - location
+      - fragment
+      - suggestion
+      - can_apply
+      - selected
+      - decision
+      - applied
+    FileResult:
+      type: object
+      additionalProperties: false
+      properties:
+        file_id:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+        version_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        signed:
+          type: boolean
+        name:
+          type: string
+        coverage:
+          type: string
+          enum:
+          - pending
+          - full
+          - partial
+          - failed
+        reason:
+          type: string
+        template_code:
+          type: string
+        template_version_id:
+          type: string
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+          minItems: 0
+        result_state:
+          type: string
+          enum:
+          - none
+          - pending
+          - ready
+          - failed
+          - expired
+        result_sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        change_summary:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        result_error:
+          type: string
+      required:
+      - file_id
+      - version_id
+      - signed
+      - name
+      - coverage
+      - issues
+      - result_state
+    Check:
+      type: object
+      additionalProperties: false
+      properties:
+        check_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        document_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        card_revision:
+          type: string
+          minLength: 1
+          maxLength: 128
+        iteration:
+          type: integer
+          minimum: 1
+        revision:
+          type: integer
+          minimum: 1
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - reviewed
+          - applying
+          - completed
+          - partial
+          - failed
+          - cancelled
+        reason:
+          type: string
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/FileResult'
+          minItems: 1
+        summary_url:
+          type: string
+        initiator:
+          type: string
+          minLength: 1
+          maxLength: 128
+        actor:
+          type: string
+          minLength: 1
+          maxLength: 128
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - check_id
+      - document_id
+      - card_revision
+      - iteration
+      - revision
+      - state
+      - progress
+      - files
+      - summary_url
+      - initiator
+      - created_at
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        retryable:
+          type: boolean
+      required:
+      - code
+      - message
+      - request_id
+      - retryable

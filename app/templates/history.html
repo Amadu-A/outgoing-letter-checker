@@ -1,0 +1,15 @@
+<!-- app/templates/history.html -->
+{% extends 'base.html' %}
+{% block title %}История проверок{% endblock %}
+{% block body %}
+<h1>История проверок</h1>
+<form class="filters" role="search" data-filters>
+<label class="search"><input type="search" name="query" placeholder="Поиск по названию файла" aria-label="Название файла или ID документа"></label>
+<select name="org" aria-label="Организация"><option value="">Все организации</option></select>
+<select name="days" aria-label="Период"><option value="0">За всё время</option><option value="1">За сутки</option><option value="7">За неделю</option><option value="30">За 30 дней</option></select></form>
+<div class="panel history">
+<table class="table"><thead><tr>{% for field in ['Дата и время','Документ','Организация','Статус','Замечания',''] %}<th scope="col">{{field}}</th>{% endfor %}</tr></thead>
+<tbody data-rows></tbody></table>
+<p data-empty role="status" hidden>Проверки не найдены</p></div>
+<nav class="pager" aria-label="Страницы" data-pages></nav>
+{% endblock %}

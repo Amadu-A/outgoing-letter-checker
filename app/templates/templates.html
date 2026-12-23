@@ -1,0 +1,20 @@
+<!-- app/templates/templates.html -->
+{% extends 'base.html' %}
+{% block title %}Эталонные бланки{% endblock %}
+{% block body %}
+<div class="heading"><h1>Эталонные бланки</h1>
+<button class="button button--primary" data-new><span aria-hidden="true">＋</span> Загрузить бланк</button></div>
+<section class="panel catalog">
+<aside class="catalog__side"><label class="search"><input type="search" data-search placeholder="Найти организацию" aria-label="Найти организацию"></label>
+<div data-orgs></div></aside>
+<div class="catalog__detail" data-detail aria-live="polite"></div></section>
+<dialog data-dialog><form data-version>
+<h2>Загрузка бланка</h2>
+<p>Новая редакция останется черновиком до активации.</p>
+<label>Организация<input name="name" maxlength="128" placeholder="Определить по бланку"></label>
+<label>Код шаблона<input name="code" maxlength="128"></label>
+<label>Правила<select name="profile"></select></label>
+<label>Бланк DOCX<input name="file" type="file" accept=".docx" required></label>
+<p data-message role="alert"></p>
+<div class="actions"><button type="button" data-close>Отмена</button><button class="button button--primary">Загрузить</button></div></form></dialog>
+{% endblock %}

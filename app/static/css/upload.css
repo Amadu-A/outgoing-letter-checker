@@ -1,0 +1,30 @@
+/* app/static/css/upload.css */
+/* Загрузка комплекта и необязательные реквизиты. */
+.page--upload .content{max-width:min(83vw,1360px)}
+.page--upload h1{text-align:center;font-size:2rem;margin:1.54rem 0 1.18rem}
+.upload{padding:.95rem 1.58rem 1.12rem}
+.upload__fields{display:grid;grid-template-columns:65% 1fr;gap:2rem;padding:0 .15rem;font-size:1.05rem;font-weight:650;align-items:end}
+.upload__fields select{margin-top:.37rem;font-weight:450;height:2.5rem}
+.check{display:flex;align-items:center;gap:.73rem;min-height:2.5rem;font-weight:500}
+.check input{width:1.42rem;height:1.42rem;accent-color:var(--accent);margin:0}
+.drop{margin-top:1.33rem;padding:1.4rem .8rem;min-height:12.75rem;text-align:center;border:3px dashed #c5b4ff;border-radius:.8rem;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.drop.is-over{background:var(--soft);border-color:var(--accent)}
+.drop svg{width:3.4rem;stroke-width:3.8}
+.drop h2{margin:.16rem 0 .84rem}
+.drop button{min-width:11.5rem}
+.drop span{margin-top:.55rem;color:#6b6d7f;font-size:.96rem}
+.upload__files{padding:0;display:grid;gap:.38rem;margin:1rem 0 .92rem}
+.upload__files li,.card{border:1.5px solid var(--line);border-radius:.46rem;min-height:2.23rem;padding:0 .9rem}
+.upload__files .file__name{margin-right:auto}
+.upload__files span{color:var(--mute);white-space:nowrap}
+.upload__files button{border:0;font-size:1.32rem;padding:0}
+.card{padding:.42rem .97rem}
+.card summary{list-style:none}
+.card summary:before{content:"";display:inline-block;width:.46rem;height:.46rem;transform:rotate(45deg);border:solid var(--ink);border-width:0 .12rem .12rem 0;margin:0 1.1rem .18rem .22rem}
+.card[open] summary:before{transform:rotate(225deg);margin-bottom:0}
+.card__fields{display:grid;grid-template-columns:1fr 1fr;font-size:.88rem;gap:.8rem;margin:1rem 0}
+.card__fields input{margin-top:.2rem}
+.card__flags{display:flex;gap:1rem;align-items:center;font-size:.8rem;flex-wrap:wrap;overflow-wrap:anywhere}
+.card__flags input{width:1rem;height:1rem}
+.upload__submit{display:flex;justify-content:flex-end;margin-top:.96rem}
+.upload__submit button{min-width:13.2rem}

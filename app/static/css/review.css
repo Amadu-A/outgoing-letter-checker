@@ -1,0 +1,59 @@
+/* app/static/css/review.css */
+/* Независимая прокрутка листов и замечаний, координаты в долях листа. */
+.page--results .heading h1{font-size:1.32rem;display:flex;align-items:center;gap:1rem}
+.page--results .button--primary{min-width:15.9rem}
+.back{color:inherit;text-decoration:none;font-size:1.69rem;font-weight:400;line-height:1}
+.progress{padding:2rem;max-width:42rem;margin:auto}
+.progress progress{margin:1rem 0;width:100%;accent-color:var(--accent)}
+.progress ul{list-style:none;padding:0;margin:0 0 1rem}
+.progress li{margin:.7rem 0;display:flex;gap:.8rem;flex-wrap:wrap;font-size:.86rem}
+.review{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:1.16rem;height:calc(100dvh - var(--head) - clamp(82px,7.4vw,114px) - 1.32rem)}
+.review__left{min-height:0;display:flex;flex-direction:column;position:relative}
+.toolbar{display:grid;align-items:center;grid-template-columns:minmax(0,1.93fr) minmax(0,1fr) auto auto;padding:.68rem .6rem;gap:.68rem;font-size:.85rem;z-index:3;box-shadow:0 3px 15px #3935710a;border:0}
+.picker{position:relative;min-width:0}
+.picker button,.picker select,.toggle,.zoom{width:100%;height:2.13rem;min-height:2.13rem;border-radius:.39rem;font-weight:500;line-height:1.2}
+.picker>button{padding:.34rem .5rem;justify-content:space-between}
+.picker>button:after{content:"";flex:none;width:.36rem;height:.36rem;border:solid currentColor;border-width:0 .1rem .1rem 0;transform:rotate(45deg);margin:0 .24rem .12rem}
+.picker .file{gap:.42rem}
+.picker--template>span{position:absolute;background:white;font-size:.61rem;color:var(--mute);top:-.11rem;left:.42rem;padding:0 .27rem;line-height:1}
+.picker select{padding:.49rem 1.65rem 0 .58rem;background-size:.83rem;background-position:right .56rem center}
+.picker__menu{position:absolute;box-shadow:0 12px 32px #1c143529;top:calc(100% + .35rem);left:0;width:min(30rem,80vw);max-height:50vh;overflow:auto;padding:.45rem}
+.picker__menu button{display:flex;align-items:flex-start;flex-direction:column;height:auto;border:0;text-align:left;padding:.64rem;gap:.24rem;overflow-wrap:anywhere}
+.picker__menu button:hover,.picker__menu button[aria-current]{background:var(--soft)}
+.picker__menu small{color:var(--mute)}
+.toggle,.zoom{display:flex;border:1px solid var(--line);align-items:center;justify-content:space-between}
+.toggle{padding:.14rem}
+.toggle button,.zoom button{height:100%;min-height:0;border:0;padding:.24rem .62rem;border-radius:.32rem}
+.zoom button{font-size:1.24rem;padding:0 .47rem}
+.zoom output{padding:.4rem;border:solid var(--line);border-width:0 1px;min-width:3.19rem;text-align:center}
+.sheets{overflow:auto;min-height:0;scrollbar-width:thin;padding:.1rem .07rem .24rem;border-radius:.67rem}
+.sheet{position:relative;margin:0 auto .8rem;width:var(--zoom,100%);background:white;box-shadow:0 5px 16px #2e315316;border-radius:.5rem;overflow:hidden;border:1px solid var(--line)}
+.sheet img{display:block;width:100%;height:auto}
+.mark{padding:0;min-height:0;border:0;border-radius:3px;position:absolute;mix-blend-mode:multiply;background:#c9fadb;border-bottom:2px solid #209654}
+.mark--before{background:#ffcbcb;border-color:#d52236}
+.mark--manual{background:#ffedbb;border-color:#af6500}
+.mark--line{background:#72a3ff;border:0;width:4px;left:3.8%}
+.mark--line:before{content:"";position:absolute;inset:-4px -9px}
+.mark:hover,.mark:focus-visible,.mark.is-current{outline:2px solid var(--accent);outline-offset:2px}
+.mark--line.is-current:after,.mark--line:hover:after{content:"";position:absolute;left:6px;top:0;height:100%;width:var(--block-width);border:1px dashed #7ba4ff}
+.review__wait{position:absolute;top:4.15rem;left:50%;transform:translateX(-50%);z-index:2;background:#f0eafa;border-radius:.45rem;padding:.28rem .7rem;font-size:.78rem}
+.review__issues{overflow-y:auto;scrollbar-width:thin;padding:.44rem .04rem;min-height:0}
+.review__issues h2{margin:0 0 1rem .18rem}
+.issue{padding:.72rem 1rem .85rem;margin-bottom:.62rem;border-radius:.56rem;overflow-wrap:anywhere}
+.issue.is-current,.issue:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent);border-color:var(--accent)}
+.issue h3{display:flex;gap:.82rem;align-items:center;margin-bottom:.35rem}
+.issue h3:before{content:"";width:.8rem;height:.8rem;border-radius:50%;background:#ff3b42;flex:none}
+.issue--formatting h3:before{background:#0757dd}
+.issue--manual h3:before{background:#f39500}
+.issue p{font-size:1.02rem;line-height:1.4}
+.issue .issue__detail{color:var(--mute);font-size:.9rem;margin-top:.18rem}
+.issue del{color:#da222b}
+.issue ins{color:var(--green);text-decoration:none;font-weight:600}
+.issue .actions{margin-top:.95rem;gap:.35rem;font-size:.9rem}
+.issue button{font-size:.95em;padding:.35rem .58rem;gap:.32rem}
+.issue small{font-size:.74rem;display:block;color:var(--mute);margin-top:.25rem}
+.issue svg{width:1em;stroke:currentColor;stroke-width:1.8}
+.issue .badge{font-size:.86rem}
+.summary{padding:.72rem .25rem;color:var(--mute);font-size:.84rem;overflow-wrap:anywhere}
+.summary p,.summary h3{margin:.52rem 0}
+.summary a,.download{display:block;margin:.52rem 0;overflow-wrap:anywhere}

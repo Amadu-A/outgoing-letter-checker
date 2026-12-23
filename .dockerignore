@@ -1,0 +1,21 @@
+# .dockerignore
+# Разрешён только код для сборки и открытая документация API.
+**
+!app/
+!app/**
+!tests/
+!tests/**
+!docs/
+!docs/1C_API.md
+!docs/openapi-1c.yaml
+!pyproject.toml
+!uv.lock
+!.env.example
+.git/
+.tmp/
+data/
+renders/
+examples/
+.env
+**/__pycache__/
+**/*.log

@@ -1,0 +1,10 @@
+# .gitattributes
+# Исполняемые файлы Linux и настройки храним в LF.
+*.sh text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.sql text eol=lf
+*.ps1 text eol=crlf
+*.md text=auto
+*.docx binary
+*.png binary

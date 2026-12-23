@@ -1,0 +1,8 @@
+/* app/static/css/style.css */
+/* Единая точка входа для четырёх страниц. */
+@import url("base.css");
+@import url("upload.css");
+@import url("catalog.css");
+@import url("history.css");
+@import url("review.css");
+@import url("narrow.css");

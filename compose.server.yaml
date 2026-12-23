@@ -1,0 +1,11 @@
+# compose.server.yaml
+# Только обработчик задач имеет доступ к DNS общих зависимостей.
+services:
+  worker:
+    networks: [shared]
+    environment:
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?missing project password}
+networks:
+  shared:
+    external: true
+    name: ai-shared

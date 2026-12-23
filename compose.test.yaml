@@ -1,0 +1,37 @@
+# compose.test.yaml
+# Только изолированная база в памяти и тестовый процесс без production-томов.
+services:
+  test-db:
+    image: postgres:16.15-alpine
+    environment:
+      POSTGRES_USER: letters
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?missing test secret}
+      POSTGRES_DB: letters_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "letters", "-d", "letters_test"]
+      interval: 2s
+      retries: 20
+    networks: [testing]
+  tester:
+    image: outgoing-letter-checker:local
+    user: "${APP_UID}:${APP_GID}"
+    environment:
+      MODE: local
+      POSTGRES_HOST: test-db
+      POSTGRES_DB: letters_test
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?missing test secret}
+      ONEC_API_KEY: ${TEST_ONEC_KEY:?missing test secret}
+      CSRF_SECRET: ${TEST_CSRF:?missing test secret}
+    volumes:
+      - ${DATA_DIR}:/sources:ro
+      - ./app:/app/app:ro
+      - ./tests:/app/tests:ro
+    tmpfs:
+      - /app/.tmp:mode=1777,size=1g
+    networks: [testing]
+    depends_on:
+      test-db: {condition: service_healthy}
+networks:
+  testing: {internal: true}
