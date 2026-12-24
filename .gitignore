@@ -6,6 +6,16 @@
 /docs/template_inventory.md
 /app/static/fonts/*
 !/app/static/fonts/README.md
+!/app/static/fonts/web/
+/app/static/fonts/web/*
+!/app/static/fonts/web/open-sans-latin.woff2
+!/app/static/fonts/web/open-sans-cyrillic.woff2
+!/app/static/fonts/web/roboto-mono-latin.woff2
+!/app/static/fonts/web/roboto-mono-cyrillic.woff2
+!/app/static/fonts/web/symbols.woff2
+!/app/static/fonts/web/open-sans-OFL.txt
+!/app/static/fonts/web/roboto-mono-OFL.txt
+!/app/static/fonts/web/symbols-LICENSE.txt
 # Защищает частные файлы в старых клонах до переноса.
 /fonts/
 /.tmp/

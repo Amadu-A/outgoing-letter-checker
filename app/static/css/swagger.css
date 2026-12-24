@@ -1,0 +1,8 @@
+/* app/static/css/swagger.css */
+/* Работает поверх стилей локальной поставки Swagger UI. */
+body {font-family:var(--ui-font)}
+#swagger * {font-family:inherit}
+#swagger :is(pre,code,kbd,samp,textarea,.code,.model,.parameter__type,.parameter__in,
+             .opblock-summary-operation-id,.opblock-summary-path,.opblock-summary-path__deprecated,
+             .response-undocumented,.parameter__extension,.parameter__deprecated,
+             .response__extension,.base-url,.errors) {font-family:var(--code-font)}

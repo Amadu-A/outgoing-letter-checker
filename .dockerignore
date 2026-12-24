@@ -14,7 +14,15 @@
 .git/
 .tmp/
 data/
-app/static/fonts/
+app/static/fonts/**
+!app/static/fonts/web/open-sans-latin.woff2
+!app/static/fonts/web/open-sans-cyrillic.woff2
+!app/static/fonts/web/roboto-mono-latin.woff2
+!app/static/fonts/web/roboto-mono-cyrillic.woff2
+!app/static/fonts/web/symbols.woff2
+!app/static/fonts/web/open-sans-OFL.txt
+!app/static/fonts/web/roboto-mono-OFL.txt
+!app/static/fonts/web/symbols-LICENSE.txt
 renders/
 examples/
 .env

@@ -8,3 +8,5 @@
 *.md text=auto
 *.docx binary
 *.png binary
+*.ico binary
+*.woff2 binary

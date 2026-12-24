@@ -22,8 +22,21 @@ def run(url: str, server: bool = False) -> None:
         page.on("dialog", lambda dialog: dialog.accept())
         select = page.locator
 
+        def assets() -> None:
+            """Проверяет декодирование иконки и шрифтов кириллицы и латиницы в браузере."""
+            assert page.evaluate("""async () => {
+                const image = new Image();
+                image.src = document.querySelector('link[rel=icon][type="image/svg+xml"]').href;
+                await image.decode();
+                await document.fonts.ready;
+                const faces = await document.fonts.load('600 18px "Open Sans"', 'Письмо № 1');
+                return image.naturalWidth === 32 && faces.length === 2 &&
+                    getComputedStyle(document.body).fontFamily.includes("Open Sans");
+            }""")
+
         def shots(name: str) -> None:
             """Проверяет границы видимой области и сохраняет локальные PNG."""
+            assets()
             for width, height in [(1536, 1024), (1366, 768)]:
                 page.set_viewport_size(dict(width=width, height=height))
                 page.screenshot(path=dest / f"{name}-{width}.png", animations="disabled")
@@ -33,6 +46,10 @@ def run(url: str, server: bool = False) -> None:
         page.goto(url + "/docs")
         expect(select(".opblock")).to_have_count(4, timeout=20000)
         expect(select(".authorize").first).to_be_visible()
+        assets()
+        expect(select(".opblock-summary-path").first).to_have_css(
+            "font-family", '"Roboto Mono", "Letter Symbols", monospace'
+        )
         page.goto(url + "/templates")
         select("[data-orgs] button").first.wait_for()
         select("[data-search]").fill("нет_такой_организации")

@@ -2,9 +2,11 @@
 """Проверка фактических URL, схемы, разделения транспорта и заголовков."""
 
 import secrets
+from io import BytesIO
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from app.config import Settings
 from app.domain.core import Problem
@@ -43,12 +45,46 @@ def test_schema(client):
 
 
 def test_static_assets(client):
-    """Стили и скрипты доступны, соседний каталог печати закрыт целиком."""
-    for asset in ("css/style.css", "js/upload.js"):
+    """Шрифты печати и их лицензии закрыты при доступной веб-статике."""
+    for asset in ("css/style.css", "css/fonts.css", "css/swagger.css", "js/upload.js"):
         assert client.get("/static/" + asset).status_code == 200
-    for filename in ("README.md", "Arial.TTF", "tahoma.ttf", "NOTICE-Arial.txt"):
+    for filename in (
+        "README.md",
+        "Arial.TTF",
+        "tahoma.ttf",
+        "NOTICE-Arial.txt",
+        "fallback/DejaVuSans.ttf",
+    ):
         url = "/static/fonts/" + filename
         assert client.get(url).status_code == client.head(url).status_code == 404
+
+
+def test_icons(client):
+    """Четыре страницы и Swagger ссылаются на общие значки приложения."""
+    for path in ("/", "/history", "/templates", "/checks/example", "/docs"):
+        html = client.get(path).text
+        assert 'href="/static/favicon.svg"' in html
+        assert 'href="/static/favicon.ico"' in html
+        assert 'href="/static/css/fonts.css"' in html
+    svg = client.get("/static/favicon.svg")
+    assert svg.headers["content-type"] == "image/svg+xml" and b"<svg" in svg.content
+    ico = client.get("/favicon.ico")
+    assert ico.headers["content-type"] == "image/x-icon"
+    assert ico.content == client.get("/static/favicon.ico").content
+    with Image.open(BytesIO(ico.content)) as icon:
+        assert icon.format == "ICO" and icon.ico.sizes() == {(16, 16), (32, 32), (48, 48)}
+
+
+def test_web_fonts(client):
+    """Начертания и сопровождающие лицензии доступны без внешней сети."""
+    for name in ("open-sans", "roboto-mono", "symbols"):
+        variants = ("",) if name == "symbols" else ("-latin", "-cyrillic")
+        for variant in variants:
+            response = client.get(f"/static/fonts/web/{name}{variant}.woff2")
+            assert response.headers["content-type"] == "font/woff2"
+            assert response.content.startswith(b"wOF2")
+        license_file = name + ("-LICENSE.txt" if name == "symbols" else "-OFL.txt")
+        assert "Copyright" in client.get("/static/fonts/web/" + license_file).text
 
 
 def test_browser_guard(client):

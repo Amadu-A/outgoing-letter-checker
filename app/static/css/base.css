@@ -1,6 +1,6 @@
 /* app/static/css/base.css */
 /* Общие пропорции и состояния по макетам 1536 × 1024. */
-:root{--accent:#6026db;--primary:#6337cc;--ink:#0b0c22;--line:#d5d9e5;--mute:#57596a;--bg:#f4f5fc;--soft:#ece5ff;--green:#006527;--red:#ad1824;--amber:#8b4000;--head:clamp(62px,5.08vw,78px);font:clamp(16px,1.56vw,24px)/1.32 "Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+:root{--accent:#6026db;--primary:#6337cc;--ink:#0b0c22;--line:#d5d9e5;--mute:#57596a;--bg:#f4f5fc;--soft:#ece5ff;--green:#006527;--red:#ad1824;--amber:#8b4000;--head:clamp(62px,5.08vw,78px);font:clamp(16px,1.56vw,24px)/1.32 var(--ui-font);color:var(--ink);background:var(--bg)}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,ul{margin:0}
 [hidden]{display:none!important}

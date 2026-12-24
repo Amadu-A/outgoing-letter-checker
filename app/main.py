@@ -3,11 +3,12 @@
 
 import hmac
 import logging
+import mimetypes
 import secrets
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from swagger_ui_bundle import swagger_ui_path
@@ -25,14 +26,30 @@ def error(status: int, msg: str) -> JSONResponse:
     )
 
 
+def mount_assets(app: FastAPI) -> None:
+    """Публикует только ресурсы интерфейса. Шрифты печати остаются закрытыми."""
+    mimetypes.add_type("font/woff2", ".woff2")
+    for folder in ("css", "js", "fonts/web"):
+        app.mount(f"/static/{folder}", StaticFiles(directory=f"app/static/{folder}"), name=folder)
+    app.mount("/swagger", StaticFiles(directory=swagger_ui_path), name="swagger")
+
+    @app.api_route("/static/favicon.svg", methods=["GET", "HEAD"], include_in_schema=False)
+    def vector_icon() -> FileResponse:
+        """Масштабируемый значок для вкладки."""
+        return FileResponse("app/static/favicon.svg", media_type="image/svg+xml")
+
+    @app.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
+    @app.api_route("/static/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
+    def legacy_icon() -> FileResponse:
+        """Один ICO для ссылок в HTML и автоматических запросов браузера."""
+        return FileResponse("app/static/favicon.ico", media_type="image/x-icon")
+
+
 def create_app(container: Container) -> FastAPI:
     """Разделяет авторизацию до разбора тела и скрывает внутренние маршруты из Swagger."""
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     cfg = container.cfg
-    # Шрифты печати лежат рядом, выдавать браузеру можно только стили и скрипты.
-    for folder in ("css", "js"):
-        app.mount(f"/static/{folder}", StaticFiles(directory=f"app/static/{folder}"), name=folder)
-    app.mount("/swagger", StaticFiles(directory=swagger_ui_path), name="swagger")
+    mount_assets(app)
     app.include_router(router(container))
 
     def sign(token: str) -> str:
