@@ -52,7 +52,7 @@ x-app: &app
     JOB_ATTEMPTS: ${JOB_ATTEMPTS:?missing JOB_ATTEMPTS}
     FILE_TTL_HOURS: ${FILE_TTL_HOURS:?missing FILE_TTL_HOURS}
   volumes:
-    - ./fonts:/usr/local/share/fonts/outgoing-letter-checker:ro
+    - ./app/static/fonts:/usr/local/share/fonts/outgoing-letter-checker:ro
     - ${DATA_DIR}/checks:/app/data/checks
     - ${DATA_DIR}/templates:/app/data/templates:ro
   depends_on:
@@ -79,7 +79,7 @@ services:
   api:
     <<: *app
     volumes:
-      - ./fonts:/usr/local/share/fonts/outgoing-letter-checker:ro
+      - ./app/static/fonts:/usr/local/share/fonts/outgoing-letter-checker:ro
       - ${DATA_DIR}/checks:/app/data/checks
       - ${DATA_DIR}/templates:/app/data/templates
     healthcheck:
@@ -101,7 +101,7 @@ services:
     profiles: [tools]
     entrypoint: ["python","-m","app.cli"]
     volumes:
-      - ./fonts:/usr/local/share/fonts/outgoing-letter-checker:ro
+      - ./app/static/fonts:/usr/local/share/fonts/outgoing-letter-checker:ro
       - ${DATA_DIR}:/sources:ro
       - ${DATA_DIR}/templates:/app/data/templates
       - ${DATA_DIR}/inbox:/app/data/inbox

@@ -42,6 +42,15 @@ def test_schema(client):
     assert Settings().onec_api_key.get_secret_value() not in client.get("/").text
 
 
+def test_static_assets(client):
+    """Стили и скрипты доступны, соседний каталог печати закрыт целиком."""
+    for asset in ("css/style.css", "js/upload.js"):
+        assert client.get("/static/" + asset).status_code == 200
+    for filename in ("README.md", "Arial.TTF", "tahoma.ttf", "NOTICE-Arial.txt"):
+        url = "/static/fonts/" + filename
+        assert client.get(url).status_code == client.head(url).status_code == 404
+
+
 def test_browser_guard(client):
     """Технический ключ не отменяет проверку Origin и CSRF."""
     path = "/ui-api/v1/checks"

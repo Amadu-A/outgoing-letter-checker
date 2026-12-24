@@ -33,7 +33,12 @@ def check() -> None:
                 for v in services[service]["volumes"]
                 if v["target"] == "/usr/local/share/fonts/outgoing-letter-checker"
             ]
-            if len(fonts) != 1 or not fonts[0].get("read_only") or fonts[0]["type"] != "bind":
+            if (
+                len(fonts) != 1
+                or not fonts[0].get("read_only")
+                or fonts[0]["type"] != "bind"
+                or Path(fonts[0]["source"]).resolve() != Path("app/static/fonts").resolve()
+            ):
                 raise SystemExit("Для печати необходим каталог шрифтов только для чтения")
         if ("shared" in worker["networks"]) != (mode == "server") or "private" not in worker[
             "networks"

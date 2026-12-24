@@ -4,7 +4,7 @@
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 umask 077
-mkdir -p fonts "$data"/{checks,templates,inbox}
+mkdir -p app/static/fonts "$data"/{checks,templates,inbox}
 if [[ "$mode" == server ]]; then
     docker network inspect ai-shared >/dev/null
     broker=$(setting RABBITMQ_CONTAINER)

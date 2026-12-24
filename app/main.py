@@ -29,7 +29,9 @@ def create_app(container: Container) -> FastAPI:
     """Разделяет авторизацию до разбора тела и скрывает внутренние маршруты из Swagger."""
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     cfg = container.cfg
-    app.mount("/static", StaticFiles(directory="app/static"), name="static")
+    # Шрифты печати лежат рядом, выдавать браузеру можно только стили и скрипты.
+    for folder in ("css", "js"):
+        app.mount(f"/static/{folder}", StaticFiles(directory=f"app/static/{folder}"), name=folder)
     app.mount("/swagger", StaticFiles(directory=swagger_ui_path), name="swagger")
     app.include_router(router(container))
 

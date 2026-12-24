@@ -2,8 +2,12 @@
 # Личные материалы и временные файлы проекта
 /data/*
 !/data/README.md
-/fonts/*
-!/fonts/README.md
+/docs/TZ_001_outgoing_letter_checker.md
+/docs/template_inventory.md
+/app/static/fonts/*
+!/app/static/fonts/README.md
+# Защищает частные файлы в старых клонах до переноса.
+/fonts/
 /.tmp/
 /examples/
 .env.*
