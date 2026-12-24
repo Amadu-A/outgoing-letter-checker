@@ -10,6 +10,8 @@ ENV PATH="/app/.venv/bin:$PATH" HOME=/app/.tmp/temp TMPDIR=/app/.tmp/temp PYTHON
 COPY .env.example ./
 COPY docs/1C_API.md docs/openapi-1c.yaml ./docs/
 COPY app ./app/
+# Права закрытого каталога хоста не должны блокировать веб-шрифты внутри образа.
+RUN chmod 755 app/static/fonts app/static/fonts/web && chmod 644 app/static/fonts/web/*.woff2 app/static/fonts/web/*.txt
 COPY tests ./tests/
 USER 1000:1000
 CMD ["uvicorn","app.main:api","--host","0.0.0.0","--port","8000","--no-proxy-headers","--no-access-log"]

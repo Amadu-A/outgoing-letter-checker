@@ -18,6 +18,8 @@ with socket.socket() as sock:
 PY
 fi
 "${dc[@]}" build api
+# Проверяем загрузку нового приложения с UID сервиса до замены работающего API.
+"${dc[@]}" run --rm --no-deps -T api python -c 'from app.main import api'
 "${dc[@]}" up -d --wait postgres
 "${dc[@]}" run --rm --no-deps tools migrate
 "${dc[@]}" run --rm --no-deps tools import

@@ -31,7 +31,10 @@ jobs:
           python scripts/compose_check.py
           ruff format --check app scripts tests
           ruff check app scripts tests
+          # Воспроизводим закрытый каталог сервера при сборке образа.
+          chmod 700 app/static/fonts
           bash scripts/up.sh
+          chmod 755 app/static/fonts
           bash scripts/test.sh
           source scripts/common.sh
           "${dc[@]}" run --rm -T tools demo
